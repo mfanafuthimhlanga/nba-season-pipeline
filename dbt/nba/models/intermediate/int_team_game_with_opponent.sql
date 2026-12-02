@@ -48,4 +48,10 @@ join {{ ref('stg_team_game_stats') }} o
     and t.team_id <> o.team_id                 
 join {{ ref('stg_games') }} g
     on t.game_id = g.game_id
+-- NBA teams only: drops the All-Star Game and preseason games against clubs
+-- from other leagues, whose teams are not in the seed.
+join {{ ref('team_conferences') }} tc
+    on tc.team_abbr = t.team_abbr
+join {{ ref('team_conferences') }} oc
+    on oc.team_abbr = o.team_abbr
     where g.completed
