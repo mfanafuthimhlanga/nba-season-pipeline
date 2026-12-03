@@ -30,7 +30,9 @@ date, so any step can be rerun safely.
                       heartbeat.sql (the "did not run" alert's query)
     tests/            unit tests for the parts that run without Spark
     docs/runbook.md   what to do when a run fails; rerunning a date; new season
-    docs/issues.md    known issues and how each was resolved
+    docs/triage.md    how issues are opened, triaged and closed (GitHub Issues)
+    docs/issues.md    archive: issues 1-44 from before GitHub Issues
+    docs/season_backfill_runbook.md   loading past seasons: run times, checks
 
 ## Production: the `nba_daily` job
 

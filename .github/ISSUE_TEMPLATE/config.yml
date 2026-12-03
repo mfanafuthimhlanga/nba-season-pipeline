@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Triage guide
+    url: https://github.com/mfanafuthimhlanga/nba-season-pipeline/blob/main/docs/triage.md
+    about: Labels, priorities and how an issue is closed.
