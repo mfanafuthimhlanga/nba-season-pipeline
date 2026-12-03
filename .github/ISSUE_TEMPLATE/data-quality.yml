@@ -1,0 +1,24 @@
+name: Data quality
+description: Loaded or source data is wrong, missing or surprising, whether or not a test failed.
+title: "data: "
+labels: [data-quality, needs-triage]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: What the data shows
+      description: Table, rows and the query that shows them.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was expected, and from where
+      description: An outside number (NBA.com, Basketball-Reference) or an assumption from the design.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Seasons, dates, teams or players affected.

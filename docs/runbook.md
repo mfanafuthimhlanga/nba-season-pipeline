@@ -33,7 +33,9 @@ The alert e-mails again when it is back to OK, after its next check.
 
 ## When a run fails
 
-Find the failed task in the run, then use the matching row.
+Open a GitHub issue with the **Job or test failure** template, labelled `P1`
+while the job is red (see [triage](triage.md)). Then find the failed task in
+the run, and use the matching row.
 
 | Task | Error | Cause | Action |
 |---|---|---|---|

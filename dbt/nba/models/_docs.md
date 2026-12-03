@@ -13,7 +13,7 @@
 
 {% docs season %}Season by its ending year, as ESPN numbers it: 2027 = the 2026-27 season.{% enddocs %}
 
-{% docs is_regular_season %}True for regular-season games (ESPN season type 2). Preseason and postseason games are false. The season-level marts count regular-season games only.{% enddocs %}
+{% docs is_regular_season %}True for regular-season games (ESPN season type 2), except the games listed in the `non_standings_games` var, such as the NBA Cup final. Preseason and postseason games are false. The season-level marts count regular-season games only.{% enddocs %}
 
 {% docs is_home %}True if the team (or the player's team) was the home side.{% enddocs %}
 

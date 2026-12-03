@@ -13,6 +13,11 @@ models:
           - accepted_values:
               arguments:
                 values: ['STATUS_FINAL', 'STATUS_POSTPONED', 'STATUS_CANCELED']
+      - name: season_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 5, 3]
 
   - name: stg_team_game_stats
     description: One row per team per game from silver.team_game_stats.

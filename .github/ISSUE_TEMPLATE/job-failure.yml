@@ -1,0 +1,38 @@
+name: Job or test failure
+description: A run of nba_daily or nba_backfill failed, or a dbt test failed.
+title: "fail: "
+labels: [bug, needs-triage]
+body:
+  - type: input
+    id: run
+    attributes:
+      label: Run
+      description: Job name and run id (no workspace URL; the repo is public).
+      placeholder: "nba_daily, run 440023539366628"
+    validations:
+      required: true
+  - type: dropdown
+    id: task
+    attributes:
+      label: Task that failed
+      options: [ingest_raw, load_bronze, build_silver, dbt_build, nba_backfill, local dbt build, CI]
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error
+      description: The failing test or error, and its result count. Paste the summary lines, not the whole log.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: What did not run or is stale? For dbt, how many nodes were skipped?
+  - type: textarea
+    id: cause
+    attributes:
+      label: Cause, if known
+      description: The rows behind the failure and why they are there.

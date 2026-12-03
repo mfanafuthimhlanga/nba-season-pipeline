@@ -46,3 +46,11 @@ vars:
   # (every game postponed). tests/assert_scheduled_dates_loaded.sql skips them.
   # Format: ['YYYY-MM-DD', ...]
   schedule_exceptions: []
+  # Games ESPN tags as regular season (type 2) that do not count in the
+  # standings: the NBA Cup final, one per season from 2023-24. stg_games sets
+  # is_regular_season false for them. tests/assert_full_regular_seasons.sql
+  # names a missing one: two teams with 83 games. Format: ['<game_id>', ...]
+  non_standings_games:
+    - '401607495'  # 2023-12-09 LAL v IND, 2023-24 Cup final
+    - '401734908'  # 2024-12-17 MIL v OKC, 2024-25 Cup final
+    - '401809839'  # 2025-12-16 NY v SA, 2025-26 Cup final
