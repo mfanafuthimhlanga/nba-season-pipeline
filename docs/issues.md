@@ -6,6 +6,10 @@ Issues 29–38: a review of data completeness, dashboard readiness and the
 documentation on 2026-11-24, on branch `feat/freshness-standings-history`
 ([below](#2026-11-24-data-completeness-and-documentation)).
 
+Issues 39–44: the `dbt_build` failure after the season backfill on 2026-12-03,
+on branch `fix/backfill-test-failures`
+([below](#2026-12-03-dbt_build-failed-after-the-season-backfill)).
+
 Status: **fixed** (code changed and verified) · **fixed in workspace** (needs
 a change to the Databricks job, not this repo) · **accepted** (reviewed, left
 as is on purpose, reason given) · **no action** (not present) · **open** (not
@@ -110,6 +114,55 @@ all final; the one calendar gap, 3 Nov, had no games.
 | 36 | No runbook: what to do for each kind of failure lived only in people's heads and in this register. | `docs/` | fixed | `docs/runbook.md`: per-task failure table, rerunning a date, postponed games, start-of-season steps, how to try a dbt change safely. |
 | 37 | The season start is written in two places, `SEASON_START` in `src/nba/config.py` and the dbt var `season_start`, because dbt cannot read the Python config. | `config.py`, `dbt_project.yml` | accepted | Each comment points to the other, and both are in the runbook's start-of-season steps. |
 | 38 | If the job does not run at all (schedule paused, workspace outage), no task fails and no e-mail is sent; the schedule test runs inside the job, so it cannot catch this. | job `nba_daily`, `deploy/heartbeat.sql` | fixed | A Databricks SQL alert, `nba_daily did not run`, runs the saved query `nba heartbeat` (copy in `deploy/heartbeat.sql`) daily at 12:00 UTC on the SQL warehouse, outside the job, and e-mails when the hours since `max(ingested_at)` in `nba.bronze.scoreboard` exceed 12. Bronze gains a row on every run, games or not (`max(game_date)` in silver stalls over the All-Star break). At 12:00 UTC a run that happened is about 3 hours old and a missed one about 27. Checked 2026-11-27: the query returned 6; with the condition set to `> 1` the alert fired and the e-mail arrived, then the condition was set back to `> 12`. Still not covered: a workspace-wide outage silences the alert too; only a check outside Databricks covers that. |
+
+## 2026-12-03: `dbt_build` failed after the season backfill
+
+The first `nba_daily` run after three seasons were backfilled (run
+`440023539366628`, 11:00 SAST) failed at `dbt_build`. `ingest_raw`,
+`load_bronze` and `build_silver` succeeded, so no data was lost, but dbt
+skipped 70 of 125 nodes downstream of `fct_team_game`: every mart, including
+the current season's standings, kept the previous day's data.
+
+```
+ERROR: not_null_fct_team_game_possessions   Got 14 results
+ERROR: assert_full_regular_seasons          Got 32 results
+PASS=53 WARN=0 ERROR=2 SKIP=70 TOTAL=125
+```
+
+Silver at the time of the run:
+
+| Season | Games | Dates | Loaded |
+|---|---|---|---|
+| 2021-22 | 1,401 | 227 | full backfill |
+| 2022-23 | 1,390 | 227 | full backfill |
+| 2023-24 | 1,395 | 224 | full backfill |
+| 2024-25 | 29 | 6 | trial week only (13–20 Apr 2025) |
+| 2025-26 | 0 | 0 | not yet |
+| 2026-27 | 322 | 42 | After those backfills, the 2024-25 and 2025-26 NBA Cup finals gave two teams 83 games in each season (4 failing rows in the local build). | `dbt_project.yml` | fixed | Added `401734908` (17 Dec 2024, MIL v OKC) and `401809839` (16 Dec 2025, NY v SA) to `non_standings_games`. Each later season needs its Cup final added: step in `docs/season_backfill_runbook.md`. |
+
+Both tests were added in PR #7 for this backfill, and both failed on real
+properties of the historical data, not on pipeline bugs. The guard from PR #7
+also did its job: 3 regular-season games with non-NBA teams (All-Star events)
+were kept out of the fact table.
+
+### Verification
+
+- The failing rows were queried read-only on the warehouse (silver and gold).
+- `dbt build --select stg_games+` on the `dev` target (`dev_` schemas):
+  `not_null_fct_team_game_possessions` passes, and
+  `assert_full_regular_seasons` fell from 32 rows to 30, all of them 2024-25
+  teams with 1 game each (issue 41).
+- After the 2024-25 and 2025-26 backfills and the fixes for issues 42 and 44:
+  full `dbt build` on the `dev` target, 126 of 126 nodes passed.
+
+| # | Issue | Where | Status | Resolution |
+|---|---|---|---|---|
+| 39 | ESPN has no box score for 7 preseason games of October 2021 (for example `401365896`, MIN v NO, 4 Oct). FGA, FTA, OREB and TOV are null in `team_game_stats`, so `possessions` is null for 14 team-game rows and the `not_null` test failed. | `models/marts/_marts.yml` | fixed | The `not_null` test on `fct_team_game.possessions` now has `where: "season_type <> 1"`. Regular-season and postseason games must still have possessions; preseason games feed no mart. |
+| 40 | The 2023-24 NBA Cup final (`401607495`, 9 Dec 2023, LAL v IND) is season type 2 in ESPN but does not count in the standings, so IND and LAL had 83 regular-season games. | `dbt_project.yml`, `models/staging/stg_games.sql`, `models/_docs.md` | fixed | New var `non_standings_games` lists game ids; `stg_games` sets `is_regular_season` false for them. Every Cup final from 2023-24 on needs adding (issue 42). |
+| 41 | `assert_full_regular_seasons` treats every season before the current one as finished. 2024-25 held only the trial week, so its 30 teams had 1 game each: 30 failing rows. | silver | fixed | Not a code problem: the 2024-25 and 2025-26 backfills were run the same day. |
+| 42 | After those backfills, the 2024-25 and 2025-26 NBA Cup finals gave two teams 83 games in each season (4 failing rows in the local build). | `dbt_project.yml` | fixed | Added `401734908` (17 Dec 2024, MIL v OKC) and `401809839` (16 Dec 2025, NY v SA) to `non_standings_games`. Each later season needs its Cup final added: step in `docs/season_backfill_runbook.md`. |
+| 43 | `assert_full_regular_seasons` checks past seasons, but it is a test on `fct_team_game`, so its failure skips every model downstream, including the current season's marts. A history problem stops today's dashboards. | `tests/assert_full_regular_seasons.sql` | open | To decide: keep it as an error (a broken history blocks the build, as now), or set `severity: warn` so the daily marts still build and the warning is reported. |
+| 44 | In 2025-26, ESPN lists one Bulls player (short name "Olbrich") with no athlete id and no name in 38 box scores. `not_null_stg_player_game_stats_player_id` failed with 38 rows, and dbt skipped `fct_player_game` and every player mart. All 38 rows have no minutes and no stats. | `models/staging/stg_player_game_stats.sql` | fixed | Staging drops rows with a null `player_id`, with a comment. Nothing is lost: a row with no id and no stats can join to nothing. |
 
 ## Incidents (already resolved before this review)
 

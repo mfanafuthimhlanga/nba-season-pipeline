@@ -139,7 +139,13 @@ models:
         description: Personal fouls.
       - name: possessions
         description: "{{ doc('possessions') }}"
-        data_tests: [not_null]
+        data_tests:
+          # ESPN has no box score for some preseason games (seven in Oct 2021),
+          # so their possessions are null. Regular season and postseason must
+          # always have them.
+          - not_null:
+              config:
+                where: "season_type <> 1"
       - name: opp_possessions
         description: The opponent's possessions, same formula.
       - name: off_rtg

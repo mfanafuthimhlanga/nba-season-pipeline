@@ -13,11 +13,14 @@ select
     season_type,
     case season_type
         when 1 then 'Preseason'
-        when 2 then 'Regular season'
+        when 2 then 'Regular-season'
         when 3 then 'Postseason'
+        when 5 then 'Play-in'
         else 'Other'
     end as season_type_name,
-    season_type = 2 as is_regular_season,
+    season_type = 2
+        and cast(game_id as string) not in ('{{ var("non_standings_games", []) | join("', '") }}')
+        as is_regular_season,
 
     home_team_id,
     away_team_id,
