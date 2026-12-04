@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: time_spine_daily
+    description: One row per calendar day from 2021-10-01, with the NBA season it belongs to. MetricFlow's time spine. Extend end_date each summer.
+    time_spine:
+      standard_granularity_column: date_day
+      custom_granularities:
+        - name: nba_season
+          column_name: season
+    columns:
+      - name: date_day
+        description: The calendar day.
+        granularity: day
+        data_tests: [unique, not_null]
+      - name: season
+        description: "{{ doc('season') }}"
+        data_tests: [not_null]
+
+  - name: playoff_outcomes
+    description: How far each team went in each finished postseason, derived from the playoff games in fct_team_game. One row per team per season, all 30 teams. The label for the contender forecast.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, team_id]
+    columns:
+      - name: season
+        description: "{{ doc('season') }}"
+        data_tests: [not_null]
+      - name: team_id
+        description: "{{ doc('team_id') }}"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: final_conference_rank
+        description: Rank by win % on the season's last date. Not the official seed, which applies tiebreakers and the play-in.
+      - name: series_won
+        description: Playoff series won, 0 to 4.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 4
+      - name: reached_conf_finals
+        description: Won 2 or more series.
+        data_tests: [not_null]
