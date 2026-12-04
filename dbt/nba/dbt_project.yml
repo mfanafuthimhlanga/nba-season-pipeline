@@ -37,6 +37,9 @@ models:
 seeds:
   nba:
     +schema: staging
+    mvp_votes:
+      # ESPN ids are strings everywhere else; keep them strings here
+      +column_types: {player_id: string}
 
 vars:
   # First day of the regular season. Same date as SEASON_START in

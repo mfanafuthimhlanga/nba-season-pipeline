@@ -15,3 +15,41 @@ seeds:
         description: East or West.
       - name: division
         description: NBA division.
+
+  - name: mvp_votes
+    description: >
+      MVP voting results, one row per player who received votes, per season.
+      From Basketball-Reference's awards page for each season
+      (/awards/awards_<season>.html, table "MVP"). player_id is ESPN's id,
+      matched on name within the season in silver.player_game_stats;
+      team_abbr is ESPN's code (PHX, GS, NY), not Basketball-Reference's.
+      Add a season each May when the award is announced. Only finished votes:
+      the current season's MVP ladder is not a vote.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, player_id]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "abs(award_share - points_won / points_max) < 0.001"
+    columns:
+      - name: season
+        description: "{{ doc('season') }}"
+        data_tests: [not_null]
+      - name: player_id
+        description: ESPN player id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_player')
+                field: player_id
+      - name: vote_rank
+        description: Finish in the vote, 1 = the MVP.
+      - name: award_share
+        description: points_won / points_max (voters x 10).
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
