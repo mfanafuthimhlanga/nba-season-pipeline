@@ -5,7 +5,10 @@ select
     player_name,
     position,
     starter,
-    did_not_play,
+    -- ESPN sometimes lists a player with no minutes and not flagged DNP (532
+    -- rows by 2026-12, none with any stat). Count them as did not play, or they
+    -- add a game to games_played; one put a player on two teams on 2026-11-25.
+    did_not_play or minutes is null as did_not_play,
     ejected,
     minutes,
     pts,

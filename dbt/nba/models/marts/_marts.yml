@@ -213,7 +213,9 @@ models:
       - name: starter
         description: True if the player started.
       - name: did_not_play
-        description: True if the player was listed but did not play (DNP).
+        description: >
+          True if the player was listed but did not play (DNP), including a
+          listing with no minutes that ESPN did not flag as DNP.
         data_tests: [not_null]
       - name: ejected
         description: True if the player was ejected.
