@@ -47,3 +47,62 @@ models:
       - name: reached_conf_finals
         description: Won 2 or more series.
         data_tests: [not_null]
+
+  - name: mart_contender_snapshot
+    description: >
+      Team features as they stood after each date: record, conference rank,
+      possession-weighted net rating to date and over the last 10 games, and
+      the rank by net rating within the conference. label_ columns hold the
+      season's outcome, null while it is in progress. Never sum across as_of_date.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, as_of_date, team_id]
+    columns:
+      - name: season
+        description: "{{ doc('season') }}"
+        data_tests: [not_null]
+      - name: as_of_date
+        description: Features use only games on or before this date.
+        data_tests: [not_null]
+      - name: team_id
+        description: "{{ doc('team_id') }}"
+        data_tests: [not_null]
+      - name: net_rating
+        description: 100 x (points / possessions - points allowed / opponent possessions), season to date. A ratio of sums.
+      - name: net_rating_conf_rank
+        description: Rank by net_rating within the conference on that date. 1 and 2 are the projected conference finalists.
+      - name: label_reached_conf_finals
+        description: The outcome. For scoring a forecast, never as a feature.
+
+  - name: mart_player_season_history
+    description: >
+      A player's regular season to date after each date: games, MVP-eligible
+      games, averages, true shooting and his team's win %. One row per player
+      per game date from his first game. Never sum across as_of_date.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, as_of_date, player_id]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "mvp_eligible_games <= games_played"
+    columns:
+      - name: season
+        description: "{{ doc('season') }}"
+        data_tests: [not_null]
+      - name: as_of_date
+        description: Values use only games on or before this date.
+        data_tests: [not_null]
+      - name: player_id
+        description: "{{ doc('player_id') }}"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_player')
+                field: player_id
+      - name: mvp_eligible_games
+        description: Games of 20+ minutes plus at most 2 of 15 to 20 minutes. The league's exceptions are not modelled.
+      - name: can_reach_65
+        description: mvp_eligible_games plus the team's remaining games is at least 65.
