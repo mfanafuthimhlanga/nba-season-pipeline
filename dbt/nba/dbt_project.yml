@@ -57,3 +57,11 @@ vars:
     - '401607495'  # 2023-12-09 LAL v IND, 2023-24 Cup final
     - '401734908'  # 2024-12-17 MIL v OKC, 2024-25 Cup final
     - '401809839'  # 2025-12-16 NY v SA, 2025-26 Cup final
+
+  # MVP index (mart_mvp_race). Owner: the forecast's author. The weights are a
+  # definition: change them only under a new name (v2), after a backtest.
+  mvp_index_v1_weights: {production: 0.5, efficiency: 0.2, team: 0.3}
+  # Pool: players averaging at least this many minutes
+  mvp_pool_min_minutes: 30
+  # First season (by ending year) of the 65-game rule: 2024 = 2023-24
+  mvp_65_game_rule_from_season: 2024
