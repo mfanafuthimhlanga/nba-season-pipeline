@@ -106,3 +106,20 @@ models:
         description: Games of 20+ minutes plus at most 2 of 15 to 20 minutes. The league's exceptions are not modelled.
       - name: can_reach_65
         description: mvp_eligible_games plus the team's remaining games is at least 65.
+
+  - name: mart_mvp_race
+    description: >
+      Players in the MVP pool after each date, scored against each other.
+      mvp_index_v1 is a weighted sum of z-scores (weights in dbt_project.yml).
+      label_ columns hold the vote, null while the season is in progress.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [season, as_of_date, player_id]
+    columns:
+      - name: mvp_index_v1
+        description: Weighted z-scores of average game score, true shooting and team win %, against the pool on the same date.
+      - name: mvp_rank
+        description: Rank by mvp_index_v1 on that date, best = 1.
+      - name: label_award_share
+        description: The outcome. For scoring a forecast, never as a feature.
