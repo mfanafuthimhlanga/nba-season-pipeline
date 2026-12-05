@@ -8,7 +8,7 @@ with days as (
 
 select 
     cast(date_day as date) as date_day,
-    -- seasone by its ending year, as ESPN numbers it: 2027 = 2026-27
+    -- season by its ending year, as ESPN numbers it: 2027 = 2026-27
     case when month(date_day) >= 7 then year(date_day) + 1
         else year(date_day) end as season
 from days

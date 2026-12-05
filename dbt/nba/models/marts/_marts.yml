@@ -9,6 +9,7 @@ models:
 
   - name: dim_team
     description: One row per team, with the latest name and abbreviation plus conference and division from the team_conferences seed.
+    semantic_model: {enabled: true}
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -16,15 +17,18 @@ models:
     columns:
       - name: team_id
         description: "{{ doc('team_id') }}"
+        entity: {name: team, type: primary}
         data_tests: [unique, not_null]
       - name: team_abbr
         description: "{{ doc('team_abbr') }}"
+        dimension: {type: categorical}
         data_tests: [unique, not_null]
       - name: team_name
         description: Full team name from the team's latest game, e.g. Boston Celtics.
         data_tests: [not_null]
       - name: conference
         description: "{{ doc('conference') }}"
+        dimension: {type: categorical}
         data_tests:
           - not_null
           - accepted_values:
@@ -36,15 +40,19 @@ models:
 
   - name: dim_player
     description: One row per player who has appeared in a box score, with the latest name, position and team from their most recent game.
+    semantic_model: {enabled: true}
     columns:
       - name: player_id
         description: "{{ doc('player_id') }}"
+        entity: {name: player, type: primary}
         data_tests: [unique, not_null]
       - name: player_name
         description: Player's display name from their latest game.
+        dimension: {type: categorical}
         data_tests: [not_null]
       - name: position
         description: Position from their latest game (G, F or C).
+        dimension: {type: categorical}
       - name: current_team_id
         description: Team of the player's latest game. A traded player moves with his latest game.
         data_tests:
@@ -59,6 +67,19 @@ models:
 
   - name: fct_team_game
     description: One row per team per completed game, with possessions, ratings, pace, result and rest days. Each game has two rows, one per side.
+    semantic_model: {enabled: true}
+    agg_time_dimension: game_date
+    derived_semantics:
+      entities:
+        - {name: team_game, type: primary, expr: "concat(game_id, '-', team_id)"}
+    metrics:
+      - {name: games, type: simple, agg: sum, expr: "1"}
+      - {name: wins, type: simple, agg: sum, expr: "case when won then 1 else 0 end"}
+      - {name: points, type: simple, agg: sum, expr: pts}
+      - {name: points_allowed, type: simple, agg: sum, expr: opp_pts}
+      - {name: possessions, type: simple, agg: sum, expr: possessions}
+      - {name: opp_possessions, type: simple, agg: sum, expr: opp_possessions}
+      - {name: net_rating_per_game_avg, type: simple, agg: average, expr: net_rtg}
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -72,6 +93,7 @@ models:
         description: "{{ doc('game_id') }}"
       - name: team_id
         description: "{{ doc('team_id') }}"
+        entity: {name: team, type: foreign}
         data_tests:
           - not_null
           - relationships:
@@ -88,12 +110,16 @@ models:
                 field: team_id
       - name: game_date
         description: "{{ doc('game_date') }}"
+        granularity: day
+        dimension: {type: time}
       - name: season
         description: "{{ doc('season') }}"
+        dimension: {type: categorical}
       - name: season_type
         description: ESPN season type. 1 = preseason, 2 = regular season, 3 = postseason.
       - name: is_regular_season
         description: "{{ doc('is_regular_season') }}"
+        dimension: {type: categorical}
       - name: overtime_periods
         description: Number of overtime periods played (0 for a regulation game).
       - name: team_abbr
@@ -163,6 +189,18 @@ models:
 
   - name: fct_player_game
     description: One row per player per completed game, DNP rows included, with true shooting % and game score. Box score columns are null for DNP rows.
+    semantic_model: {enabled: true}
+    agg_time_dimension: game_date
+    derived_semantics:
+      entities:
+        - {name: player_game, type: primary, expr: "concat(game_id, '-', player_id)"}
+    metrics:
+      - {name: player_games, type: simple, agg: sum, expr: "case when not did_not_play then 1 else 0 end"}
+      - {name: player_games_20min, type: simple, agg: sum, expr: "case when minutes >= 20 then 1 else 0 end"}
+      - {name: player_points, type: simple, agg: sum, expr: pts}
+      - {name: player_fga, type: simple, agg: sum, expr: fga}
+      - {name: player_fta, type: simple, agg: sum, expr: fta}
+      - {name: game_score_total, type: simple, agg: sum, expr: game_score}
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -177,6 +215,7 @@ models:
         description: "{{ doc('game_id') }}"
       - name: player_id
         description: "{{ doc('player_id') }}"
+        entity: {name: player, type: foreign}
         data_tests: [not_null]
       - name: team_id
         description: The player's team in this game.
@@ -196,10 +235,14 @@ models:
                 field: team_id
       - name: game_date
         description: "{{ doc('game_date') }}"
+        granularity: day
+        dimension: {type: time}
       - name: season
         description: "{{ doc('season') }}"
+        dimension: {type: categorical}
       - name: is_regular_season
         description: "{{ doc('is_regular_season') }}"
+        dimension: {type: categorical}
       - name: is_home
         description: "{{ doc('is_home') }}"
       - name: won
