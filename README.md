@@ -1,11 +1,13 @@
 # nba-season-pipeline
 
-A daily batch pipeline for the 2026-27 NBA season on Databricks: ESPN box
-scores → raw JSON → bronze → silver → dbt gold marts.
+A daily batch pipeline for the NBA season on Databricks: ESPN box scores →
+raw JSON → bronze → silver → dbt gold marts. The daily job loads the 2026-27
+season; silver also holds every season from 2021-22, backfilled, for the
+contender and MVP forecasts.
 
     ESPN site API ──► landing volume ──► bronze ──────► silver ───────► gold (dbt)
     scoreboard +      untouched JSON     one row per    typed tables,   2 dims, 2 facts,
-    one summary       per game date      file, payload  MERGEd on keys  6 marts, tested
+    one summary       per game date      file, payload  MERGEd on keys  marts, tested
     per game                             as a string
 
 | Layer | Where | Written by |

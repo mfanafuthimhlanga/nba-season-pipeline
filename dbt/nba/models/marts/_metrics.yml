@@ -1,0 +1,41 @@
+version: 2
+
+# Ratio and derived metrics, built on the simple metrics defined on
+# fct_team_game and fct_player_game in _marts.yml.
+
+metrics:
+  - name: win_pct
+    description: Regular-season wins / games.
+    type: ratio
+    numerator: wins
+    denominator: games
+    filter: "{{ Dimension('team_game__is_regular_season') }}"
+    config:
+      meta: {owner: forecast_author}
+
+  - name: net_rating
+    description: Points scored minus allowed per 100 possessions, regular season. A ratio of sums.
+    type: derived
+    expr: "100 * (points / possessions - points_allowed / opp_possessions)"
+    input_metrics: [points, possessions, points_allowed, opp_possessions]
+    filter: "{{ Dimension('team_game__is_regular_season') }}"
+    config:
+      meta: {owner: forecast_author}
+
+  - name: avg_game_score
+    description: Game score per game played, regular season.
+    type: ratio
+    numerator: game_score_total
+    denominator: player_games
+    filter: "{{ Dimension('player_game__is_regular_season') }}"
+    config:
+      meta: {owner: forecast_author}
+
+  - name: ts_pct
+    description: True shooting %, regular season. A ratio of sums.
+    type: derived
+    expr: "player_points / (2 * (player_fga + 0.44 * player_fta))"
+    input_metrics: [player_points, player_fga, player_fta]
+    filter: "{{ Dimension('player_game__is_regular_season') }}"
+    config:
+      meta: {owner: forecast_author}

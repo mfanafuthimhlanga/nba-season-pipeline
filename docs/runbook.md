@@ -76,6 +76,24 @@ one step.
    `dbt/nba/dbt_project.yml` to the first day of the regular season. Clear
    `schedule_exceptions`.
 2. Review `seeds/team_conferences.csv` for realignment or new abbreviations.
+3. Extend `end_date` in `models/marts/time_spine_daily.sql` by one year
+   (to 1 July after the new season's Finals).
+4. When the NBA Cup final is played (mid-December), add its `game_id` to
+   `non_standings_games` in `dbt_project.yml`. Until you do, the two finalists'
+   records in the marts count a game the standings do not. No test fails during
+   the season; `assert_full_regular_seasons` checks a season only once the next
+   one has started, and then shows two teams with 83 games.
+
+## During and after the season
+
+- **MVP votes**, when the award is announced in May: add the season's rows to
+  `seeds/mvp_votes.csv` from Basketball-Reference's
+  `/awards/awards_<season>.html` (the MVP table, not the MVP ladder), with
+  ESPN's player ids and team codes. The seed's tests check the ids and the
+  shares; `mart_mvp_race` then has labels for that season.
+- **After the Finals:** check that `assert_playoff_outcomes_shape` passes for
+  the season (`dbt test -s assert_playoff_outcomes_shape`). A season without a
+  champion yet is left out of `playoff_outcomes`, not failed.
 
 ## Making changes
 
